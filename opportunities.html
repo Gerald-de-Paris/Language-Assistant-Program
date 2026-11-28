@@ -202,14 +202,14 @@
         lien est inclus pour chaque entr&eacute;e ci-dessous, avec la date de notre derni&egrave;re v&eacute;rification.</span>
     </div>
 
-    <h2 class="section-title"><span class="lang-en">Featured Current Opportunities</span><span class="lang-fr">Opportunit&eacute;s actuelles &agrave; la une</span></h2>
+    <h2 class="section-title" id="opp-start"><span class="lang-en">Featured Current Opportunities</span><span class="lang-fr">Opportunit&eacute;s actuelles &agrave; la une</span></h2>
     <p style="font-size:13.5px; color:var(--ink-soft);">
       <span class="lang-en">The status badge and countdown below update automatically based on today's date, so this stays
         accurate without anyone needing to edit it &mdash; including flipping to "Closed" on its own once a
-        deadline passes.</span>
+        deadline passes. Open calls are listed first (soonest deadline on top); closed ones drop to the bottom.</span>
       <span class="lang-fr">Le badge de statut et le compte &agrave; rebours ci-dessous se mettent &agrave; jour
         automatiquement selon la date du jour, donc cela reste exact sans qu'il faille les modifier &mdash; y
-        compris le passage automatique &agrave; "Ferm&eacute;" une fois l'&eacute;ch&eacute;ance pass&eacute;e.</span>
+        compris le passage automatique &agrave; "Ferm&eacute;" une fois l'&eacute;ch&eacute;ance pass&eacute;e. Les appels ouverts sont list&eacute;s en premier (&eacute;ch&eacute;ance la plus proche en haut)&nbsp;; les appels ferm&eacute;s descendent en bas.</span>
     </p>
 
     <!-- CHEVENING -->
@@ -1212,7 +1212,7 @@
       <p class="opp-verified"><span class="lang-en">Last verified: November 2026, against the ACU FAQ page and the ACU funding list. The first-round dates and the course list come from the ACU application page text; the ACU funding list shows the second round as 3 March to 27 April 2027. Confirm the exact opening and closing times on the ACU site.</span><span class="lang-fr">Derni&egrave;re v&eacute;rification&nbsp;: novembre 2026, sur la FAQ de l'ACU et sa liste de financements. Les dates du premier tour et la liste des cours viennent du texte de la page de candidature de l'ACU&nbsp;; la liste de l'ACU indique le second tour du 3 mars au 27 avril 2027. Confirmez les heures exactes sur le site de l'ACU.</span></p>
     </div>
 
-    <h2 class="section-title"><span class="lang-en">How to Win a Scholarship: A Practical Playbook</span><span class="lang-fr">Comment obtenir une bourse&nbsp;: guide pratique</span></h2>
+    <h2 class="section-title" id="opp-end"><span class="lang-en">How to Win a Scholarship: A Practical Playbook</span><span class="lang-fr">Comment obtenir une bourse&nbsp;: guide pratique</span></h2>
     <div class="opp-card">
       <p><span class="lang-en">These habits work for almost any scholarship, in Uganda or abroad. They are general advice, not a guarantee, and every funder's own rules come first.</span><span class="lang-fr">Ces habitudes valent pour presque toute bourse, en Ouganda ou &agrave; l'&eacute;tranger. Ce sont des conseils g&eacute;n&eacute;raux, sans garantie, et les r&egrave;gles de chaque financeur priment.</span></p>
       <details>
@@ -1435,8 +1435,37 @@
         }
       });
     }
+
+    // Re-orders the cards on every page load: open calls first (soonest deadline on top),
+    // then "opening soon", then ongoing/no-deadline entries, and closed calls at the bottom.
+    function sortOpportunities() {
+      var start = document.getElementById('opp-start');
+      var end = document.getElementById('opp-end');
+      if (!start || !end) return;
+      var now = new Date();
+      var cards = [];
+      var node = start.nextElementSibling;
+      while (node && node !== end) {
+        if (node.classList && node.classList.contains('opp-card')) cards.push(node);
+        node = node.nextElementSibling;
+      }
+      var info = cards.map(function (card, i) {
+        var d = card.getAttribute('data-deadline');
+        var o = card.getAttribute('data-opens');
+        var deadline = d ? new Date(d) : null;
+        var opens = o ? new Date(o) : null;
+        var rank, key;
+        if (!deadline) { rank = 2; key = i; }
+        else if (deadline <= now) { rank = 3; key = -deadline.getTime(); }
+        else if (opens && opens > now) { rank = 1; key = opens.getTime(); }
+        else { rank = 0; key = deadline.getTime(); }
+        return { card: card, rank: rank, key: key, i: i };
+      });
+      info.sort(function (a, b) { return a.rank - b.rank || a.key - b.key || a.i - b.i; });
+      info.forEach(function (x) { end.parentNode.insertBefore(x.card, end); });
+    }
     window.updateOpportunityStatus = updateOpportunityStatus;
-    document.addEventListener('DOMContentLoaded', updateOpportunityStatus);
+    document.addEventListener('DOMContentLoaded', function () { updateOpportunityStatus(); sortOpportunities(); });
   </script>
 
   <script>
